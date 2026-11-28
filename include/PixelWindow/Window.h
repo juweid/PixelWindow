@@ -2,24 +2,13 @@
 
 #include <GLFW/glfw3.h>
 
-#include <vector>
 #include <functional>
+#include <vector>
 
 namespace pw {
 
-    namespace internal {
-        class Glfw {
-        private:
-        public:
-            Glfw();
-            ~Glfw();
-        };
-    }
-
     class Window {
     private:
-        const static internal::Glfw glfw;
-
         GLFWwindow* handle = nullptr;
 
         std::vector<std::function<void(int, int)>> windowResizeCallbacks;
@@ -29,6 +18,10 @@ namespace pw {
         static void windowSizeCallback(GLFWwindow* window, int width, int height);
         static void windowRefreshCallback(GLFWwindow* window);
         static void windowMouseCallback(GLFWwindow* window, int button, int action, int modes);
+
+    protected:
+        bool hasWindow() const noexcept;
+        virtual void onResize(int width, int height);
 
     public:
         explicit Window(int width, int height, const char* title);
@@ -49,7 +42,7 @@ namespace pw {
         void swapBuffers() const noexcept;
         void forceClose() noexcept;
 
-        void addResizeCallback(std::function<void(int,int)> callback);
+        void addResizeCallback(std::function<void(int, int)> callback);
         void addRefreshCallback(std::function<void(void)> callback);
         void addMouseCallback(std::function<void(int, int, int)> callback);
     };

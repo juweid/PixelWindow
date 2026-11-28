@@ -1,31 +1,19 @@
-﻿
-#include <iostream>
+﻿#include "PixelWindow/PixelWindow.h"
 
-#include <functional>
-#include <vector>
-#include <algorithm>
-#include <exception>
+int main() {
+    pw::PixelWindow w(640, 480, "Hello PixelWindow", false);
 
-#include "PixelWindow/PixelWindow.h"
+    while (w.isActive()) {
+        w.makeCurrent();
+        w.pollEvents();
 
+        w.beginFrame();
+        w.setBackgroundColor(0);
 
-int main(void) {
+        w.setPixel(100, 100, 0xFFFF0000);
 
-	pw::PixelWindow w = pw::PixelWindow(640, 480, "Hello SoftwareRenderer", false);
-
-	while (w.isActive()) {
-
-		w.makeCurrent();
-		w.pollEvents();
-
-		w.beginFrame();
-		w.setBackgroundColor(0);
-
-		w.setPixel(100, 100, 0xFFFF0000);
-
-		w.endFrame();
-
-	}
+        w.endFrame();
+    }
 
     return 0;
 }

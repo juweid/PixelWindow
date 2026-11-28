@@ -1,56 +1,96 @@
-
-#include <iostream>
 #include <glad/gl.h>
-#include <PixelWindow/Window.h>
+
+#include "PixelWindow/Window.h"
+
+#include <stdexcept>
+#include <utility>
 
 namespace pw {
 
-    void initGlad() {
-        if (!gladLoadGL((GLADloadfunc)glfwGetProcAddress))
-        {
-            std::cout << "Failed to initialize GLAD" << std::endl;
-            throw - 1;
+    namespace {
+
+        class GlfwGuard {
+        public:
+            GlfwGuard() {
+                if (!glfwInit()) {
+                    throw std::runtime_error("Failed to initialize GLFW");
+                }
+            }
+
+            ~GlfwGuard() {
+                glfwTerminate();
+            }
+
+            GlfwGuard(const GlfwGuard&) = delete;
+            GlfwGuard& operator=(const GlfwGuard&) = delete;
+        };
+
+        void ensureGlfwInitialized() {
+            static const GlfwGuard guard;
+            (void)guard;
         }
+
+        void initGlad() {
+            if (!gladLoadGL(reinterpret_cast<GLADloadfunc>(glfwGetProcAddress))) {
+                throw std::runtime_error("Failed to initialize GLAD");
+            }
+        }
+
     }
-
-
-    namespace internal {
-
-        Glfw::Glfw() {
-            if (!glfwInit()) throw - 1;
-        }
-
-        Glfw::~Glfw() {
-            glfwTerminate();
-        }
-
-    }
-
-    const internal::Glfw Window::glfw = internal::Glfw();
 
     void Window::windowSizeCallback(GLFWwindow* window, int width, int height) {
-        Window* w = reinterpret_cast<Window*>(glfwGetWindowUserPointer(window));
-        for (auto callback : w->windowResizeCallbacks) callback(width, height);
+        auto* w = static_cast<Window*>(glfwGetWindowUserPointer(window));
+        if (w == nullptr) {
+            return;
+        }
+
+        w->onResize(width, height);
+        for (const auto& callback : w->windowResizeCallbacks) {
+            callback(width, height);
+        }
     }
 
     void Window::windowRefreshCallback(GLFWwindow* window) {
-        Window* w = reinterpret_cast<Window*>(glfwGetWindowUserPointer(window));
-        for (auto callback : w->windowRefreshCallbacks) callback();
+        auto* w = static_cast<Window*>(glfwGetWindowUserPointer(window));
+        if (w == nullptr) {
+            return;
+        }
+
+        for (const auto& callback : w->windowRefreshCallbacks) {
+            callback();
+        }
     }
 
     void Window::windowMouseCallback(GLFWwindow* window, int button, int action, int modes) {
-        Window* w = reinterpret_cast<Window*>(glfwGetWindowUserPointer(window));
-        
-        for (auto callback : w->windowMouseCallbacks) callback(button, action, modes);
+        auto* w = static_cast<Window*>(glfwGetWindowUserPointer(window));
+        if (w == nullptr) {
+            return;
+        }
+
+        for (const auto& callback : w->windowMouseCallbacks) {
+            callback(button, action, modes);
+        }
     }
 
-    Window::Window(int width, int height, const char* title) : Window(width, height, title, true) {}
+    bool Window::hasWindow() const noexcept {
+        return this->handle != nullptr;
+    }
+
+    void Window::onResize(int /*width*/, int /*height*/) {}
+
+    Window::Window(int width, int height, const char* title)
+        : Window(width, height, title, true) {}
 
     Window::Window(int width, int height, const char* title, bool resizable) {
+        ensureGlfwInitialized();
 
-        if (!resizable) glfwWindowHint(GLFW_RESIZABLE, GL_FALSE);
+        glfwWindowHint(GLFW_RESIZABLE, resizable ? GLFW_TRUE : GLFW_FALSE);
 
         this->handle = glfwCreateWindow(width, height, title, nullptr, nullptr);
+        if (this->handle == nullptr) {
+            throw std::runtime_error("Failed to create GLFW window");
+        }
+
         this->makeCurrent();
 
         glfwSetWindowUserPointer(this->handle, this);
@@ -58,39 +98,42 @@ namespace pw {
         glfwSetWindowRefreshCallback(this->handle, Window::windowRefreshCallback);
         glfwSetMouseButtonCallback(this->handle, Window::windowMouseCallback);
 
-        initGlad();
+        try {
+            initGlad();
+        } catch (...) {
+            glfwDestroyWindow(this->handle);
+            this->handle = nullptr;
+            throw;
+        }
     }
 
     Window::~Window() {
-        if(this->isActive()) glfwDestroyWindow(this->handle);
+        if (this->handle != nullptr) {
+            glfwDestroyWindow(this->handle);
+            this->handle = nullptr;
+        }
     }
 
     Window::Window(Window&& other) noexcept {
         swap(*this, other);
-
-        this->makeCurrent();
-        if(this->handle != NULL) glfwSetWindowUserPointer(this->handle, this);
     }
 
     Window& Window::operator=(Window&& other) noexcept {
-        Window w = Window(std::move(other));
-        swap(*this, w);
-
-        this->makeCurrent();
-        if (this->handle != NULL) glfwSetWindowUserPointer(this->handle, this);
+        if (this != &other) {
+            Window tmp(std::move(other));
+            swap(*this, tmp);
+        }
         return *this;
     }
 
     void swap(Window& w1, Window& w2) noexcept {
         using std::swap;
 
-        if (w1.handle) {
-            w1.makeCurrent();
+        if (w1.handle != nullptr) {
             glfwSetWindowUserPointer(w1.handle, &w2);
         }
 
-        if (w2.handle) {
-            w2.makeCurrent();
+        if (w2.handle != nullptr) {
             glfwSetWindowUserPointer(w2.handle, &w1);
         }
 
@@ -101,7 +144,9 @@ namespace pw {
     }
 
     bool Window::isActive() const noexcept {
-        if (this->handle == nullptr) return false;
+        if (this->handle == nullptr) {
+            return false;
+        }
         return !glfwWindowShouldClose(this->handle);
     }
 
@@ -118,20 +163,22 @@ namespace pw {
     }
 
     void Window::forceClose() noexcept {
-         glfwDestroyWindow(this->handle);
-         this->handle = nullptr;
+        if (this->handle != nullptr) {
+            glfwDestroyWindow(this->handle);
+            this->handle = nullptr;
+        }
     }
 
     void Window::addResizeCallback(std::function<void(int, int)> callback) {
-        this->windowResizeCallbacks.push_back(callback);
+        this->windowResizeCallbacks.push_back(std::move(callback));
     }
 
     void Window::addRefreshCallback(std::function<void(void)> callback) {
-        this->windowRefreshCallbacks.push_back(callback);
+        this->windowRefreshCallbacks.push_back(std::move(callback));
     }
 
     void Window::addMouseCallback(std::function<void(int, int, int)> callback) {
-        this->windowMouseCallbacks.push_back(callback);
+        this->windowMouseCallbacks.push_back(std::move(callback));
     }
 
 }

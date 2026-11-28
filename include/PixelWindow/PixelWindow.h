@@ -2,53 +2,58 @@
 
 #include "Window.h"
 
+#include <cstdint>
+
 namespace pw {
 
-	class PixelWindow : public Window {
-	private:
-		int width = 0;
-		int height = 0;
-		bool resized = false;
-		int* pixelBuffer = nullptr;
+    class PixelWindow : public Window {
+    private:
+        int width = 0;
+        int height = 0;
+        bool resized = false;
+        int* pixelBuffer = nullptr;
 
-		// Geometry
-		GLuint vertVbo = 0;
-		GLuint texVbo = 0;
-		GLuint vao = 0;
+        // Geometry
+        std::uint32_t vertVbo = 0;
+        std::uint32_t texVbo = 0;
+        std::uint32_t vao = 0;
 
-		// Shaders
-		GLuint shader = 0;
+        // Shaders
+        std::uint32_t shader = 0;
 
-		// Texture
-		GLuint textureId = 0;
+        // Texture
+        std::uint32_t textureId = 0;
 
-		// Pbos
-		GLuint pbos[2]{ 0 };
-		int pboIndex = 0;
+        // PBOs
+        std::uint32_t pbos[2]{ 0, 0 };
+        int pboIndex = 0;
 
-		void resizeBuffers() noexcept;
+        void resizeBuffers() noexcept;
 
-	public:
-		explicit PixelWindow(int width, int height, const char* title);
-		explicit PixelWindow(int width, int height, const char* title, bool resizable);
+    protected:
+        void onResize(int newWidth, int newHeight) override;
 
-		PixelWindow(const PixelWindow& other) = delete;
-		PixelWindow(PixelWindow&& other) noexcept;
+    public:
+        explicit PixelWindow(int width, int height, const char* title);
+        explicit PixelWindow(int width, int height, const char* title, bool resizable);
 
-		PixelWindow& operator=(const PixelWindow& other) = delete;
-		PixelWindow& operator=(PixelWindow&& other) noexcept;
+        PixelWindow(const PixelWindow& other) = delete;
+        PixelWindow(PixelWindow&& other) noexcept;
 
-		~PixelWindow();
+        PixelWindow& operator=(const PixelWindow& other) = delete;
+        PixelWindow& operator=(PixelWindow&& other) noexcept;
 
-		friend void swap(PixelWindow& w1, PixelWindow& w2) noexcept;
+        ~PixelWindow() override;
 
-		void setBackgroundColor(int color);
-		void setPixel(int x, int y, int color);
-		void beginFrame();
-		void endFrame();
+        friend void swap(PixelWindow& w1, PixelWindow& w2) noexcept;
 
-		int getWidth() const noexcept;
-		int getHeight() const noexcept;
-	};
+        void setBackgroundColor(int color);
+        void setPixel(int x, int y, int color);
+        void beginFrame();
+        void endFrame();
+
+        int getWidth() const noexcept;
+        int getHeight() const noexcept;
+    };
 
 }
