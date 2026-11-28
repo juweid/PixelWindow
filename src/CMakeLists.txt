@@ -1,19 +1,25 @@
 find_package(OpenGL REQUIRED)
 
-set(INCLUDE_DIR "${PixelWindow_SOURCE_DIR}/include/PixelWindow")
-
-set(SRC 
-	"${INCLUDE_DIR}/Window.h"
-	"${INCLUDE_DIR}/PixelWindow.h"
-	Window.cpp
-	PixelWindow.cpp
+add_library(PixelWindow
+    "${PROJECT_SOURCE_DIR}/include/PixelWindow/Window.h"
+    "${PROJECT_SOURCE_DIR}/include/PixelWindow/PixelWindow.h"
+    Window.cpp
+    PixelWindow.cpp
 )
 
-add_library(PixelWindow ${SRC})
+add_library(PixelWindow::PixelWindow ALIAS PixelWindow)
 
-# include dir
-target_include_directories(PixelWindow PUBLIC "${INCLUDE_DIR}/..")
+target_compile_features(PixelWindow PUBLIC cxx_std_17)
 
-target_link_libraries(PixelWindow glad)
-target_link_libraries(PixelWindow glfw)
-target_link_libraries(PixelWindow OpenGL::GL)
+target_include_directories(PixelWindow
+    PUBLIC
+        $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+)
+
+target_link_libraries(PixelWindow
+    PUBLIC
+        glfw
+        OpenGL::GL
+    PRIVATE
+        glad
+)

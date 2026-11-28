@@ -1,5 +1,3 @@
+add_executable(pwExample main.cpp)
 
-# Add source to this project's executable.
-add_executable(pwExample "main.cpp")
-
-target_link_libraries(pwExample PixelWindow)
+target_link_libraries(pwExample PRIVATE PixelWindow::PixelWindow)

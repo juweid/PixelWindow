@@ -1,12 +1,16 @@
-﻿# CMakeList.txt : Top-level CMake project file, do global configuration
-# and include sub-projects here.
-#
-cmake_minimum_required (VERSION 3.8)
+﻿cmake_minimum_required(VERSION 3.21)
 
-project ("PixelWindow" C CXX)
+project(PixelWindow
+    VERSION 0.1.0
+    LANGUAGES C CXX
+)
 
-# Include sub-projects.
-add_subdirectory("extern")
-add_subdirectory("src")
-add_subdirectory("examples")
+option(PIXELWINDOW_BUILD_EXAMPLES "Build PixelWindow example executables" ${PROJECT_IS_TOP_LEVEL})
 
+include(cmake/Dependencies.cmake)
+
+add_subdirectory(src)
+
+if(PIXELWINDOW_BUILD_EXAMPLES)
+    add_subdirectory(examples)
+endif()

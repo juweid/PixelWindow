@@ -1,6 +1,0 @@
-[submodule "extern/Glad"]
-	path = extern/Glad
-	url = https://github.com/juweid/Glad.git
-[submodule "extern/glfw"]
-	path = extern/glfw
-	url = https://github.com/glfw/glfw.git
